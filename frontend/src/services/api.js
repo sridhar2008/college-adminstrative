@@ -3,12 +3,22 @@ import axios from 'axios';
 // Production Cloud API fallback for live website deployment (e.g. GitHub Pages)
 const DEFAULT_PROD_API = 'https://csms-backend-9lg0.onrender.com/api/v1';
 
-const getBaseUrl = () => {
-  if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL;
+const cleanUrl = (url) => {
+  if (!url) return DEFAULT_PROD_API;
+  let trimmed = url.trim().replace(/\/+$/, '');
+  if (!trimmed.endsWith('/api/v1')) {
+    trimmed = `${trimmed}/api/v1`;
   }
+  return trimmed;
+};
+
+const getBaseUrl = () => {
   const custom = localStorage.getItem('csms_custom_api_url');
-  if (custom) return custom;
+  if (custom) return cleanUrl(custom);
+
+  if (import.meta.env.VITE_API_URL) {
+    return cleanUrl(import.meta.env.VITE_API_URL);
+  }
   
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     return 'http://127.0.0.1:8000/api/v1';

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import time
+from collections import defaultdict
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import verify_password, create_access_token
@@ -8,24 +10,50 @@ from app.api.deps import get_current_user
 
 router = APIRouter()
 
+# In-memory rate limiting for brute-force protection
+FAILED_LOGIN_ATTEMPTS = defaultdict(list)
+MAX_FAILED_ATTEMPTS = 8
+LOCKOUT_SECONDS = 300  # 5 minutes lockout
+
 
 @router.post("/login", response_model=TokenResponse)
-def login(login_data: LoginRequest, db: Session = Depends(get_db)):
+def login(login_data: LoginRequest, request: Request, db: Session = Depends(get_db)):
     """
     Authenticate user via Roll Number, Employee ID, Username, or Institutional Email.
-    Returns signed JWT token with claims and user metadata.
+    Includes rate-limiting brute force protection and returns signed JWT token.
     """
+    client_ip = request.client.host if request.client else "unknown"
     ident = login_data.username_or_email.strip()
+    rate_key = f"{client_ip}:{ident.lower()}"
+    now = time.time()
+
+    # Clean old attempts outside lockout window
+    recent_attempts = [t for t in FAILED_LOGIN_ATTEMPTS[rate_key] if now - t < LOCKOUT_SECONDS]
+    FAILED_LOGIN_ATTEMPTS[rate_key] = recent_attempts
+
+    if len(recent_attempts) >= MAX_FAILED_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Please wait 5 minutes before trying again.",
+            headers={"Retry-After": str(LOCKOUT_SECONDS)}
+        )
+
     user = db.query(User).filter(
         (User.email.ilike(ident)) | (User.username.ilike(ident))
     ).first()
 
     if not user or not verify_password(login_data.password, user.hashed_password):
+        FAILED_LOGIN_ATTEMPTS[rate_key].append(now)
+        remaining = max(0, MAX_FAILED_ATTEMPTS - len(FAILED_LOGIN_ATTEMPTS[rate_key]))
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect username/roll number or password. Please try again.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    # Reset failed attempts on successful login
+    if rate_key in FAILED_LOGIN_ATTEMPTS:
+        del FAILED_LOGIN_ATTEMPTS[rate_key]
 
     if not user.is_active:
         raise HTTPException(

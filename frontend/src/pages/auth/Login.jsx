@@ -29,10 +29,20 @@ export default function Login() {
   const handleSaveApiUrl = (e) => {
     e.preventDefault();
     if (customApiUrl.trim()) {
-      localStorage.setItem('csms_custom_api_url', customApiUrl.trim());
+      let clean = customApiUrl.trim().replace(/\/+$/, '');
+      if (!clean.endsWith('/api/v1')) {
+        clean = `${clean}/api/v1`;
+      }
+      localStorage.setItem('csms_custom_api_url', clean);
     } else {
       localStorage.removeItem('csms_custom_api_url');
     }
+    window.location.reload();
+  };
+
+  const handleResetApiUrl = () => {
+    localStorage.removeItem('csms_custom_api_url');
+    setCustomApiUrl('');
     window.location.reload();
   };
 
@@ -218,11 +228,23 @@ export default function Login() {
                   onChange={(e) => setCustomApiUrl(e.target.value)}
                   className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-cyan-300 focus:outline-none focus:ring-1 focus:ring-cyan-500"
                 />
-                <div className="flex justify-between items-center text-[10px] text-slate-400">
-                  <span>Current: <b className="text-slate-300 font-mono">{customApiUrl || 'https://csms-backend-9lg0.onrender.com/api/v1'}</b></span>
-                  <button type="submit" className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg transition">
-                    Save & Reload
-                  </button>
+                <div className="flex justify-between items-center text-[10px] text-slate-400 pt-1">
+                  <span className="truncate max-w-[200px]">Active: <b className="text-cyan-400 font-mono">{customApiUrl || 'Official Render Cloud'}</b></span>
+                  <div className="flex space-x-2 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleResetApiUrl}
+                      className="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition"
+                    >
+                      Reset Default
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded-lg transition"
+                    >
+                      Save & Reload
+                    </button>
+                  </div>
                 </div>
               </form>
             )}
