@@ -19,6 +19,7 @@ import StudentDataGeneratorPage from '../pages/admin/StudentDataGeneratorPage';
 import StudentManagementPage from '../pages/students/StudentManagementPage';
 import DepartmentManagementPage from '../pages/departments/DepartmentManagementPage';
 import UserPasswordGovernancePage from '../pages/admin/UserPasswordGovernancePage';
+import StudentIdCardPage from '../pages/student/StudentIdCardPage';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
@@ -75,6 +76,7 @@ export default function AppRoutes() {
         <Route path="dashboard" element={<RoleDashboardRouter />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="marks" element={<MarksPage />} />
+        <Route path="id-card" element={<StudentIdCardPage />} />
         <Route path="contacts" element={<ContactsPage />} />
         <Route path="search" element={<StudentSearchPage />} />
         <Route path="reports" element={<ReportsPage />} />

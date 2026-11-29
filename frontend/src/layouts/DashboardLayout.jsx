@@ -22,7 +22,8 @@ import {
   ChevronRight,
   Database,
   Building,
-  KeyRound
+  KeyRound,
+  IdCard
 } from 'lucide-react';
 
 export default function DashboardLayout() {
@@ -47,6 +48,7 @@ export default function DashboardLayout() {
       base.push(
         { name: 'My Attendance', path: '/attendance', icon: CalendarCheck },
         { name: 'Internal Marks', path: '/marks', icon: Award },
+        { name: 'Student ID Card', path: '/id-card', icon: IdCard },
         { name: 'Contact Diary', path: '/contacts', icon: BookOpen },
         { name: 'Student Lookup', path: '/search', icon: Search }
       );
